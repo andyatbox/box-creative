@@ -63,6 +63,7 @@ export const columnsContentField = {
           type: 'string',
           options: {
             list: [
+              { title: '1 Column', value: '1' },
               { title: '2 Columns', value: '2' },
               { title: '3 Columns', value: '3' },
             ],
@@ -72,7 +73,10 @@ export const columnsContentField = {
           validation: (Rule) => Rule.required(),
         },
         columnBody('column1', 'Column 1'),
-        columnBody('column2', 'Column 2'),
+        {
+          ...columnBody('column2', 'Column 2'),
+          hidden: ({ parent }) => parent?.columns === '1',
+        },
         {
           ...columnBody('column3', 'Column 3'),
           hidden: ({ parent }) => parent?.columns !== '3',
@@ -81,7 +85,8 @@ export const columnsContentField = {
       preview: {
         select: { columns: 'columns' },
         prepare({ columns }) {
-          return { title: `${columns || '2'}-Column Layout` }
+          const n = columns || '2'
+          return { title: n === '1' ? 'Full-Width Body' : `${n}-Column Layout` }
         },
       },
     },
