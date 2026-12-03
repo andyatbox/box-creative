@@ -72,6 +72,13 @@ export const columnsContentField = {
           initialValue: '2',
           validation: (Rule) => Rule.required(),
         },
+        {
+          name: 'intro',
+          title: 'Text Above Columns',
+          description: 'Optional. Sits above this set of columns, across their full width.',
+          type: 'text',
+          rows: 3,
+        },
         columnBody('column1', 'Column 1'),
         {
           ...columnBody('column2', 'Column 2'),
@@ -83,10 +90,13 @@ export const columnsContentField = {
         },
       ],
       preview: {
-        select: { columns: 'columns' },
-        prepare({ columns }) {
+        select: { columns: 'columns', intro: 'intro' },
+        prepare({ columns, intro }) {
           const n = columns || '2'
-          return { title: n === '1' ? 'Full-Width Body' : `${n}-Column Layout` }
+          return {
+            title: n === '1' ? 'Full-Width Body' : `${n}-Column Layout`,
+            subtitle: intro,
+          }
         },
       },
     },

@@ -26,6 +26,7 @@ export const projectBySlugQuery = `
     },
     columnsContent[] {
       columns,
+      intro,
       column1[] { ..., _type == "image" => { ..., asset-> } },
       column2[] { ..., _type == "image" => { ..., asset-> } },
       column3[] { ..., _type == "image" => { ..., asset-> } }
@@ -65,6 +66,7 @@ export const pageBySlugQuery = `
     },
     columnsContent[] {
       columns,
+      intro,
       column1[] { ..., _type == "image" => { ..., asset-> } },
       column2[] { ..., _type == "image" => { ..., asset-> } },
       column3[] { ..., _type == "image" => { ..., asset-> } }
