@@ -66,6 +66,20 @@ const column = (n, absent) => [
     hidden: ({ parent }) => absent(parent),
   },
   {
+    // On, the column keeps its inset (a 1 Column group is held to a reading
+    // measure, a 2-column cell has its padding); off, it runs edge to edge,
+    // so an image is not shrunk to the width of a line of text. Unset on
+    // columns older than the box, which count as on. A 3-column cell has no
+    // inset to take away, so it is not offered there.
+    name: `column${n}Padded`,
+    title: 'Padded',
+    type: 'boolean',
+    options: { layout: 'checkbox' },
+    initialValue: true,
+    hidden: ({ parent }) =>
+      absent(parent) || parent?.columns === '3' || parent?.[`column${n}Type`] === 'video',
+  },
+  {
     ...columnBody(`column${n}`, `Column ${n} Body`),
     hidden: ({ parent }) => absent(parent) || parent?.[`column${n}Type`] === 'video',
   },

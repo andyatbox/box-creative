@@ -30,6 +30,11 @@ function Video({ input }) {
   )
 }
 
+// Whether a column keeps its inset. Only a body column can be unpadded, and
+// one older than the checkbox has no value, which counts as padded.
+const padded = (group, n) =>
+  group[`column${n}Type`] === 'video' || group[`column${n}Padded`] !== false
+
 // One column's content: its body, or its video if it has been switched to
 // one. Columns written before the switch existed have no type, and are body.
 function Column({ group, n, compact }) {
@@ -49,7 +54,7 @@ export default function ColumnsContent({ groups }) {
         // column's `compact`.
         if (group.columns === '1') {
           return (
-            <div key={i} className="max-w-5xl mx-auto">
+            <div key={i} className={padded(group, 1) ? 'max-w-5xl mx-auto' : ''}>
               <Title text={group.intro} />
               <Column group={group} n={1} />
             </div>
@@ -69,7 +74,14 @@ export default function ColumnsContent({ groups }) {
               }
             >
               {ns.map((n) => (
-                <div key={n} className={group.columns === '3' ? '' : 'flex flex-col items-center justify-center p-6'}>
+                <div
+                  key={n}
+                  className={
+                    group.columns === '3'
+                      ? ''
+                      : `flex flex-col items-center justify-center${padded(group, n) ? ' p-6' : ''}`
+                  }
+                >
                   <Column group={group} n={n} compact />
                 </div>
               ))}
