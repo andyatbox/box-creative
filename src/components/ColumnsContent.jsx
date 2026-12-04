@@ -1,10 +1,40 @@
 import PortableTextRenderer from './PortableTextRenderer'
+import { getVideoEmbedSrc } from '@/sanity/videoEmbed'
 
-// The group's own line of copy, above its columns. Plain text, so the line
-// breaks an author typed are kept.
-function Intro({ text }) {
+// The group's own title, centred over its columns with a 2px rule under it.
+// The rule is the width of the words, not of the group, so it reads the same
+// over one column as over three.
+function Title({ text }) {
   if (!text?.trim()) return null
-  return <p className="max-w-5xl mx-auto mb-6 whitespace-pre-line">{text}</p>
+  return (
+    <h2 className="mx-auto mb-10 w-fit max-w-full border-b-2 border-current pb-3 text-center text-xl md:text-3xl">
+      {text}
+    </h2>
+  )
+}
+
+// A column set to Video: the player, at 16:9, filling the column's width.
+function Video({ input }) {
+  const src = getVideoEmbedSrc(input)
+  if (!src) return null
+  return (
+    <div className="relative aspect-video w-full">
+      <iframe
+        src={src}
+        title="Video"
+        allow="autoplay; fullscreen; picture-in-picture"
+        allowFullScreen
+        className="absolute inset-0 h-full w-full border-0"
+      />
+    </div>
+  )
+}
+
+// One column's content: its body, or its video if it has been switched to
+// one. Columns written before the switch existed have no type, and are body.
+function Column({ group, n, compact }) {
+  if (group[`column${n}Type`] === 'video') return <Video input={group[`column${n}Video`]} />
+  return <PortableTextRenderer value={group[`column${n}`]} compact={compact} />
 }
 
 export default function ColumnsContent({ groups }) {
@@ -20,18 +50,17 @@ export default function ColumnsContent({ groups }) {
         if (group.columns === '1') {
           return (
             <div key={i} className="max-w-5xl mx-auto">
-              <Intro text={group.intro} />
-              <PortableTextRenderer value={group.column1} />
+              <Title text={group.intro} />
+              <Column group={group} n={1} />
             </div>
           )
         }
 
-        const cols = [group.column1, group.column2]
-        if (group.columns === '3') cols.push(group.column3)
+        const ns = group.columns === '3' ? [1, 2, 3] : [1, 2]
 
         return (
           <div key={i}>
-            <Intro text={group.intro} />
+            <Title text={group.intro} />
             <div
               className={
                 group.columns === '3'
@@ -39,9 +68,9 @@ export default function ColumnsContent({ groups }) {
                   : 'grid grid-cols-1 gap-4 md:gap-10 md:grid-cols-2'
               }
             >
-              {cols.map((col, j) => (
-                <div key={j} className={group.columns === '3' ? '' : 'flex flex-col items-center justify-center p-6'}>
-                  <PortableTextRenderer value={col} compact />
+              {ns.map((n) => (
+                <div key={n} className={group.columns === '3' ? '' : 'flex flex-col items-center justify-center p-6'}>
+                  <Column group={group} n={n} compact />
                 </div>
               ))}
             </div>

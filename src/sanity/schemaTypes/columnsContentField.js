@@ -46,6 +46,40 @@ const columnBody = (name, title) => ({
   ],
 })
 
+// One column: a Body / Video switch, then whichever of the two it is set to.
+// The switch is unset on columns written before it existed, which is why
+// everything here tests for 'video' and treats anything else as Body.
+const column = (n, absent) => [
+  {
+    name: `column${n}Type`,
+    title: `Column ${n}`,
+    type: 'string',
+    options: {
+      list: [
+        { title: 'Body', value: 'body' },
+        { title: 'Video', value: 'video' },
+      ],
+      layout: 'radio',
+      direction: 'horizontal',
+    },
+    initialValue: 'body',
+    hidden: ({ parent }) => absent(parent),
+  },
+  {
+    ...columnBody(`column${n}`, `Column ${n} Body`),
+    hidden: ({ parent }) => absent(parent) || parent?.[`column${n}Type`] === 'video',
+  },
+  {
+    name: `column${n}Video`,
+    title: `Column ${n} Video`,
+    type: 'text',
+    rows: 3,
+    description:
+      'Paste a Gumlet embed code or URL (https://play.gumlet.io/embed/ASSET_ID). A Vimeo URL works too.',
+    hidden: ({ parent }) => absent(parent) || parent?.[`column${n}Type`] !== 'video',
+  },
+]
+
 export const columnsContentField = {
   name: 'columnsContent',
   title: 'Columns Content',
@@ -74,20 +108,13 @@ export const columnsContentField = {
         },
         {
           name: 'intro',
-          title: 'Text Above Columns',
-          description: 'Optional. Sits above this set of columns, across their full width.',
-          type: 'text',
-          rows: 3,
+          title: 'Title',
+          description: 'Optional. Centred above this set of columns, with a line under it.',
+          type: 'string',
         },
-        columnBody('column1', 'Column 1'),
-        {
-          ...columnBody('column2', 'Column 2'),
-          hidden: ({ parent }) => parent?.columns === '1',
-        },
-        {
-          ...columnBody('column3', 'Column 3'),
-          hidden: ({ parent }) => parent?.columns !== '3',
-        },
+        ...column(1, () => false),
+        ...column(2, (parent) => parent?.columns === '1'),
+        ...column(3, (parent) => parent?.columns !== '3'),
       ],
       preview: {
         select: { columns: 'columns', intro: 'intro' },
