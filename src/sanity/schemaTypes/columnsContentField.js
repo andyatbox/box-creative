@@ -46,6 +46,14 @@ const columnBody = (name, title) => ({
   ],
 })
 
+// Sanity reserves the right-hand end of every field's row for its hover
+// actions (the ... menu and the comment button), which in a narrow cell is
+// what squeezed a checkbox's label into the left half of its box. These three
+// controls sit three across, so they give that room back to the label.
+const noActions = {
+  field: (props) => props.renderDefault({ ...props, actions: [] }),
+}
+
 // One column: a Body / Video switch, then whichever of the two it is set to.
 // The switch is unset on columns written before it existed, which is why
 // everything here tests for 'video' and treats anything else as Body.
@@ -54,6 +62,7 @@ const column = (n, absent) => [
     name: `column${n}Type`,
     title: 'Content',
     fieldset: `column${n}`,
+    components: noActions,
     type: 'string',
     options: {
       list: [
@@ -77,6 +86,7 @@ const column = (n, absent) => [
     name: `column${n}Padded`,
     title: 'Padded',
     fieldset: `column${n}`,
+    components: noActions,
     type: 'boolean',
     options: { layout: 'checkbox' },
     initialValue: true,
@@ -90,6 +100,7 @@ const column = (n, absent) => [
     name: `column${n}Teaser`,
     title: 'Include in teaser slideshow',
     fieldset: `column${n}`,
+    components: noActions,
     type: 'boolean',
     options: { layout: 'checkbox' },
     initialValue: false,
