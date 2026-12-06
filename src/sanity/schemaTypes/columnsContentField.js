@@ -68,9 +68,11 @@ const column = (n, absent) => [
   {
     // On, the column keeps its inset (a 1 Column group is held to a reading
     // measure, a 2-column cell has its padding); off, it runs edge to edge,
-    // so an image is not shrunk to the width of a line of text. Unset on
-    // columns older than the box, which count as on. A 3-column cell has no
-    // inset to take away, so it is not offered there.
+    // so an image is not shrunk to the width of a line of text. Ticked when a
+    // column is created; a column older than the box is unset, which the
+    // studio shows as unticked and the sites render as off, so what the
+    // author sees is what they get. A 3-column cell has no inset to take
+    // away, so it is not offered there.
     name: `column${n}Padded`,
     title: 'Padded',
     type: 'boolean',

@@ -31,9 +31,10 @@ function Video({ input }) {
 }
 
 // Whether a column keeps its inset. Only a body column can be unpadded, and
-// one older than the checkbox has no value, which counts as padded.
+// only a ticked box pads: a column older than the checkbox has no value,
+// which the studio draws as an empty box, so it renders as one.
 const padded = (group, n) =>
-  group[`column${n}Type`] === 'video' || group[`column${n}Padded`] !== false
+  group[`column${n}Type`] === 'video' || group[`column${n}Padded`] === true
 
 // One column's content: its body, or its video if it has been switched to
 // one. Columns written before the switch existed have no type, and are body.
