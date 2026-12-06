@@ -82,6 +82,17 @@ const column = (n, absent) => [
       absent(parent) || parent?.columns === '3' || parent?.[`column${n}Type`] === 'video',
   },
   {
+    // Feeds the portfolio's teaser (andyweitzel.com): a Body column gives
+    // every image in it, a Video column its video. Off unless ticked, and
+    // ignored while the project's gallery slider has anything in it.
+    name: `column${n}Teaser`,
+    title: 'Include in teaser slideshow',
+    type: 'boolean',
+    options: { layout: 'checkbox' },
+    initialValue: false,
+    hidden: ({ parent }) => absent(parent),
+  },
+  {
     ...columnBody(`column${n}`, `Column ${n} Body`),
     hidden: ({ parent }) => absent(parent) || parent?.[`column${n}Type`] === 'video',
   },
