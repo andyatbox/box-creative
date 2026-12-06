@@ -52,7 +52,8 @@ const columnBody = (name, title) => ({
 const column = (n, absent) => [
   {
     name: `column${n}Type`,
-    title: `Column ${n}`,
+    title: 'Content',
+    fieldset: `column${n}`,
     type: 'string',
     options: {
       list: [
@@ -75,6 +76,7 @@ const column = (n, absent) => [
     // away, so it is not offered there.
     name: `column${n}Padded`,
     title: 'Padded',
+    fieldset: `column${n}`,
     type: 'boolean',
     options: { layout: 'checkbox' },
     initialValue: true,
@@ -87,18 +89,21 @@ const column = (n, absent) => [
     // ignored while the project's gallery slider has anything in it.
     name: `column${n}Teaser`,
     title: 'Include in teaser slideshow',
+    fieldset: `column${n}`,
     type: 'boolean',
     options: { layout: 'checkbox' },
     initialValue: false,
     hidden: ({ parent }) => absent(parent),
   },
   {
-    ...columnBody(`column${n}`, `Column ${n} Body`),
+    ...columnBody(`column${n}`, 'Body'),
+    fieldset: `column${n}`,
     hidden: ({ parent }) => absent(parent) || parent?.[`column${n}Type`] === 'video',
   },
   {
     name: `column${n}Video`,
-    title: `Column ${n} Video`,
+    title: 'Video',
+    fieldset: `column${n}`,
     type: 'text',
     rows: 3,
     description:
@@ -117,6 +122,14 @@ export const columnsContentField = {
       type: 'object',
       name: 'columnGroup',
       title: 'Column Group',
+      // One box per column, so its switch, its two options and its content read
+      // as a single unit rather than five loose fields down the form. A box whose
+      // fields are all hidden (Column 2 on a 1-column group) disappears whole.
+      fieldsets: [1, 2, 3].map((n) => ({
+        name: `column${n}`,
+        title: `Column ${n}`,
+        options: { collapsible: false },
+      })),
       fields: [
         {
           name: 'columns',
