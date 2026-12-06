@@ -96,14 +96,12 @@ const column = (n, absent) => [
     hidden: ({ parent }) => absent(parent),
   },
   {
-    ...columnBody(`column${n}`, 'Body'),
-    fieldset: `column${n}`,
+    ...columnBody(`column${n}`, `Column ${n} Body`),
     hidden: ({ parent }) => absent(parent) || parent?.[`column${n}Type`] === 'video',
   },
   {
     name: `column${n}Video`,
-    title: 'Video',
-    fieldset: `column${n}`,
+    title: `Column ${n} Video`,
     type: 'text',
     rows: 3,
     description:
@@ -122,13 +120,14 @@ export const columnsContentField = {
       type: 'object',
       name: 'columnGroup',
       title: 'Column Group',
-      // One box per column, so its switch, its two options and its content read
-      // as a single unit rather than five loose fields down the form. A box whose
+      // One box per column holding its switch and its two options side by side,
+      // so they read as one control rather than three fields with a form's
+      // spacing between them; the body or video field follows beneath. A box whose
       // fields are all hidden (Column 2 on a 1-column group) disappears whole.
       fieldsets: [1, 2, 3].map((n) => ({
         name: `column${n}`,
         title: `Column ${n}`,
-        options: { collapsible: false },
+        options: { collapsible: false, columns: 3 },
       })),
       fields: [
         {
