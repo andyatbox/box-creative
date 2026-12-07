@@ -77,6 +77,12 @@ export default {
       type: 'image',
       options: { hotspot: true },
     },
+    // Shown under the thumbnail on the open project, as a row of labelled
+    // facts beside the tags (andyweitzel.com). Plain short text; leave one
+    // empty and its column is left out.
+    { name: 'client', title: 'Client', type: 'string' },
+    { name: 'industry', title: 'Industry', type: 'string' },
+    { name: 'roles', title: 'Roles', type: 'string' },
     {
       name: 'gallery',
       title: 'Gallery',
