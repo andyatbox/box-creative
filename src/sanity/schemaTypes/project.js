@@ -82,7 +82,7 @@ export default {
     // empty and its column is left out.
     { name: 'client', title: 'Client', type: 'string' },
     { name: 'industry', title: 'Industry', type: 'string' },
-    { name: 'roles', title: 'Roles', type: 'string' },
+    { name: 'awards', title: 'Awards', type: 'string' },
     {
       name: 'gallery',
       title: 'Gallery',
