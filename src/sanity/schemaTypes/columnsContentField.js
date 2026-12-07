@@ -121,6 +121,34 @@ const column = (n, absent) => [
   },
 ]
 
+// A few words of what a column holds, for the group's row in the list: the
+// opening of its first line of text, or failing that its first image.
+const bodyGist = (blocks) => {
+  if (!Array.isArray(blocks)) return ''
+  for (const b of blocks) {
+    if (b?._type === 'block') {
+      const text = (b.children || []).map((c) => c.text || '').join('').trim()
+      if (!text) continue
+      const words = text.split(/\s+/)
+      return words.slice(0, 6).join(' ') + (words.length > 6 ? '…' : '')
+    }
+    if (b?._type === 'image') {
+      const m = /^image-\w+-(\d+x\d+)-(\w+)$/.exec(b.asset?._ref || '')
+      return m ? `${m[2]} image, ${m[1]}` : 'Image'
+    }
+  }
+  return ''
+}
+
+// A video column: the asset or video id out of whatever was pasted.
+const videoGist = (embed) => {
+  if (!embed) return ''
+  const id =
+    /play\.gumlet\.io\/embed\/([\w-]+)/.exec(embed)?.[1] ||
+    /vimeo\.com\/(?:video\/)?(\d+)/.exec(embed)?.[1]
+  return id ? `Video ${id}` : 'Video'
+}
+
 export const columnsContentField = {
   name: 'columnsContent',
   title: 'Columns Content',
@@ -167,12 +195,33 @@ export const columnsContentField = {
         ...column(3, (parent) => parent?.columns !== '3'),
       ],
       preview: {
-        select: { columns: 'columns', intro: 'intro' },
-        prepare({ columns, intro }) {
-          const n = columns || '2'
+        // Whole arrays only: selecting a path under one of these as well
+        // (column1.0...) makes Sanity resolve the array as an object. So an
+        // image is described from its asset id, which carries its size and
+        // format but not its original file name.
+        select: {
+          columns: 'columns',
+          intro: 'intro',
+          t1: 'column1Type',
+          t2: 'column2Type',
+          t3: 'column3Type',
+          b1: 'column1',
+          b2: 'column2',
+          b3: 'column3',
+          v1: 'column1Video',
+          v2: 'column2Video',
+          v3: 'column3Video',
+        },
+        prepare({ columns, intro, ...f }) {
+          const n = Number(columns || '2')
+          const gist = [1, 2, 3]
+            .slice(0, n)
+            .map((i) => (f[`t${i}`] === 'video' ? videoGist(f[`v${i}`]) : bodyGist(f[`b${i}`])))
+            .filter(Boolean)
+            .join('  |  ')
           return {
-            title: n === '1' ? 'Full-Width Body' : `${n}-Column Layout`,
-            subtitle: intro,
+            title: intro || gist || 'Columns Item',
+            subtitle: intro ? gist : undefined,
           }
         },
       },

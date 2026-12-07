@@ -6,6 +6,9 @@ export default {
   title: 'Project',
   type: 'document',
   orderings: [orderRankOrdering],
+  fieldsets: [
+    { name: 'facts', title: 'Facts', options: { collapsible: false, columns: 3 } },
+  ],
   fields: [
     orderRankField({ type: 'project' }),
     {
@@ -80,9 +83,9 @@ export default {
     // Shown under the thumbnail on the open project, as a row of labelled
     // facts beside the tags (andyweitzel.com). Plain short text; leave one
     // empty and its column is left out.
-    { name: 'client', title: 'Client', type: 'string' },
-    { name: 'industry', title: 'Industry', type: 'string' },
-    { name: 'awards', title: 'Awards', type: 'string' },
+    { name: 'client', title: 'Client', type: 'string', fieldset: 'facts' },
+    { name: 'industry', title: 'Industry', type: 'string', fieldset: 'facts' },
+    { name: 'awards', title: 'Awards', type: 'string', fieldset: 'facts' },
     {
       name: 'gallery',
       title: 'Gallery',
