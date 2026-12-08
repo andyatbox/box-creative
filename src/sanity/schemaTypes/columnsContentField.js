@@ -1,3 +1,5 @@
+import { ColumnGroupPreview, groupTitle } from './ColumnGroupPreview'
+
 const columnBody = (name, title) => ({
   name,
   title,
@@ -122,7 +124,9 @@ const column = (n, absent) => [
 ]
 
 // A few words of what a column holds, for the group's row in the list: the
-// opening of its first line of text, or failing that its first image.
+// opening of its first line of text, or failing that its first image. An
+// image is handed on as its asset id, for ColumnGroupPreview to name by its
+// file, with its format and size as the stand-in until that name is in.
 const bodyGist = (blocks) => {
   if (!Array.isArray(blocks)) return ''
   for (const b of blocks) {
@@ -133,8 +137,10 @@ const bodyGist = (blocks) => {
       return words.slice(0, 6).join(' ') + (words.length > 6 ? '…' : '')
     }
     if (b?._type === 'image') {
-      const m = /^image-\w+-(\d+x\d+)-(\w+)$/.exec(b.asset?._ref || '')
-      return m ? `${m[2]} image, ${m[1]}` : 'Image'
+      const ref = b.asset?._ref
+      const m = /^image-\w+-(\d+x\d+)-(\w+)$/.exec(ref || '')
+      const fallback = m ? `${m[2]} image, ${m[1]}` : 'Image'
+      return ref ? { image: ref, fallback } : fallback
     }
   }
   return ''
@@ -197,8 +203,8 @@ export const columnsContentField = {
       preview: {
         // Whole arrays only: selecting a path under one of these as well
         // (column1.0...) makes Sanity resolve the array as an object. So an
-        // image is described from its asset id, which carries its size and
-        // format but not its original file name.
+        // image arrives as a bare asset id, and its file name is looked up
+        // by the preview component rather than selected here.
         select: {
           columns: 'columns',
           intro: 'intro',
@@ -214,17 +220,15 @@ export const columnsContentField = {
         },
         prepare({ columns, intro, ...f }) {
           const n = Number(columns || '2')
-          const gist = [1, 2, 3]
+          const parts = [1, 2, 3]
             .slice(0, n)
             .map((i) => (f[`t${i}`] === 'video' ? videoGist(f[`v${i}`]) : bodyGist(f[`b${i}`])))
-            .filter(Boolean)
-            .join('  |  ')
-          return {
-            title: intro || gist || 'Columns Item',
-            subtitle: intro ? gist : undefined,
-          }
+          // intro and parts ride along to the component, which composes the
+          // same title once the file names are in.
+          return { ...groupTitle(intro, parts), intro, parts }
         },
       },
+      components: { preview: ColumnGroupPreview },
     },
   ],
 }
