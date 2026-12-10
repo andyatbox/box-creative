@@ -3,58 +3,141 @@
 import { useEffect, useState } from 'react'
 import { useClient } from 'sanity'
 
-// A column group's row in the list names an image by the file it was uploaded
-// as (hero-shot.jpg) rather than by its format and size. The file name lives
-// on the image's asset document, which a preview's `select` cannot reach
-// without breaking the whole-array selections the gist is built from (see
-// columnsContentField), so the row looks it up here.
+// A Modular Content group's row in the list: its title first, then a
+// thumbnail of every image in its columns, then the name of every video, so
+// a group can be found at a glance while dragging the list into order. The
+// row grows to hold what it has. columnsContentField's `prepare` gathers the
+// pieces; this draws them.
 //
-// Every name looked up so far, by asset id, so a row that remounts (the list
-// collapsing and opening, scrolling back into view) reads its names at once
-// rather than flashing the stand-in first. An asset's file name never
-// changes, and a new image is a new asset id. null means asked and not there
-// (an asset uploaded without one), so it is not asked again.
-const names = new Map()
+// Plain markup rather than Sanity UI, which is not a direct dependency here.
+// The colours are Sanity's own theme variables, so the row follows the
+// studio's light and dark modes.
 
-// Each column is a string (its opening words, or a video's id) or, for a
-// column that opens with an image, { image: assetId, fallback } where the
-// fallback is the format and size its id carries.
-const describe = (part) =>
-  typeof part === 'string' ? part : names.get(part.image) || part.fallback
+// The row's name: its own title, or failing that the opening of its first
+// line of text, or failing that how many columns it has.
+export const groupTitle = (intro, text, columns) =>
+  intro || text || `${columns || 2} Column${Number(columns) === 1 ? '' : 's'}`
 
-export const composeGist = (parts) => parts.map(describe).filter(Boolean).join('  |  ')
+const THUMBS_MAX = 12
 
-export const groupTitle = (intro, parts) => {
-  const gist = composeGist(parts)
-  return { title: intro || gist || 'Columns Item', subtitle: intro ? gist : undefined }
+// image-<hash>-<w>x<h>-<format> to a small cropped thumbnail on Sanity's
+// image CDN.
+const thumbUrl = (ref, projectId, dataset) => {
+  const m = /^image-(\w+)-(\d+x\d+)-(\w+)$/.exec(ref || '')
+  if (!m) return null
+  return `https://cdn.sanity.io/images/${projectId}/${dataset}/${m[1]}-${m[2]}.${m[3]}?w=160&h=104&fit=crop&auto=format`
 }
 
-export function ColumnGroupPreview(props) {
-  const { intro, parts = [], ...rest } = props
-  const client = useClient({ apiVersion: '2024-01-01' })
+// Every video name looked up so far, by provider and id, so a row that
+// remounts (the list collapsing and opening, scrolling back into view) has
+// its names at once. null means asked and not found.
+const videoNames = new Map()
+const videoKey = (v) => (v.gumlet ? `gumlet:${v.gumlet}` : v.vimeo ? `vimeo:${v.vimeo}` : null)
+const videoFallback = (v) => (v.gumlet ? `Gumlet ${v.gumlet}` : v.vimeo ? `Vimeo ${v.vimeo}` : 'Video')
+
+function useVideoNames(videos) {
   const [, setFound] = useState(0)
-
-  const missing = parts
-    .filter((p) => typeof p !== 'string' && !names.has(p.image))
-    .map((p) => p.image)
-  const key = [...new Set(missing)].join(',')
-
+  const missing = [...new Set(videos.map(videoKey).filter((k) => k && !videoNames.has(k)))]
+  const key = missing.join(',')
   useEffect(() => {
     if (!key) return
     let live = true
-    const ids = key.split(',')
-    client
-      .fetch('*[_id in $ids]{_id, originalFilename}', { ids })
-      .then((rows) => {
-        for (const id of ids) names.set(id, null)
-        for (const r of rows) names.set(r._id, r.originalFilename || null)
-        if (live) setFound((n) => n + 1)
-      })
-      .catch(() => {})
+    Promise.all(
+      key.split(',').map((k) => {
+        const [provider, id] = k.split(':')
+        return fetch(`/api/video-title?${provider}=${encodeURIComponent(id)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => videoNames.set(k, d?.title || null))
+          .catch(() => videoNames.set(k, null))
+      }),
+    ).then(() => live && setFound((n) => n + 1))
     return () => {
       live = false
     }
-  }, [client, key])
+  }, [key])
+}
 
-  return rest.renderDefault({ ...rest, ...groupTitle(intro, parts) })
+export function ColumnGroupPreview(props) {
+  const { intro, text, columns, images = [], videos = [] } = props
+  const client = useClient({ apiVersion: '2024-01-01' })
+  const { projectId, dataset } = client.config()
+  useVideoNames(videos)
+
+  const title = groupTitle(intro, text, columns)
+  const thumbs = images.slice(0, THUMBS_MAX)
+  const more = images.length - thumbs.length
+
+  return (
+    <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+      <div
+        style={{
+          fontSize: 14,
+          fontWeight: 600,
+          lineHeight: 1.3,
+          color: 'var(--card-fg-color)',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {title}
+      </div>
+
+      {thumbs.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          {thumbs.map((ref, i) => {
+            const src = thumbUrl(ref, projectId, dataset)
+            return src ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={`${ref}-${i}`}
+                src={src}
+                alt=""
+                width={80}
+                height={52}
+                loading="lazy"
+                style={{
+                  width: 80,
+                  height: 52,
+                  objectFit: 'cover',
+                  borderRadius: 3,
+                  background: 'rgba(127,127,127,0.15)',
+                  display: 'block',
+                }}
+              />
+            ) : null
+          })}
+          {more > 0 && (
+            <span style={{ fontSize: 12, color: 'var(--card-muted-fg-color)' }}>+{more} more</span>
+          )}
+        </div>
+      )}
+
+      {videos.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {videos.map((v, i) => {
+            const k = videoKey(v)
+            const name = (k && videoNames.get(k)) || videoFallback(v)
+            return (
+              <div
+                key={`${k}-${i}`}
+                style={{
+                  fontSize: 13,
+                  color: 'var(--card-muted-fg-color)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span aria-hidden style={{ marginRight: 6 }}>
+                  ▶
+                </span>
+                {name}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
 }

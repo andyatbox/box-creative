@@ -123,42 +123,44 @@ const column = (n, absent) => [
   },
 ]
 
-// A few words of what a column holds, for the group's row in the list: the
-// opening of its first line of text, or failing that its first image. An
-// image is handed on as its asset id, for ColumnGroupPreview to name by its
-// file, with its format and size as the stand-in until that name is in.
-const bodyGist = (blocks) => {
+// What a group's row in the list shows (see ColumnGroupPreview): its title,
+// a thumbnail of every image in its columns, then the name of every video.
+// These gather the raw material from the columns the group actually has.
+
+// The opening words of a column's first line of text, to name a group that
+// has no title of its own.
+const firstWords = (blocks) => {
   if (!Array.isArray(blocks)) return ''
   for (const b of blocks) {
-    if (b?._type === 'block') {
-      const text = (b.children || []).map((c) => c.text || '').join('').trim()
-      if (!text) continue
-      const words = text.split(/\s+/)
-      return words.slice(0, 6).join(' ') + (words.length > 6 ? '…' : '')
-    }
-    if (b?._type === 'image') {
-      const ref = b.asset?._ref
-      const m = /^image-\w+-(\d+x\d+)-(\w+)$/.exec(ref || '')
-      const fallback = m ? `${m[2]} image, ${m[1]}` : 'Image'
-      return ref ? { image: ref, fallback } : fallback
-    }
+    if (b?._type !== 'block') continue
+    const text = (b.children || []).map((c) => c.text || '').join('').trim()
+    if (!text) continue
+    const words = text.split(/\s+/)
+    return words.slice(0, 8).join(' ') + (words.length > 8 ? '…' : '')
   }
   return ''
 }
 
-// A video column: the asset or video id out of whatever was pasted.
-const videoGist = (embed) => {
-  if (!embed) return ''
-  const id =
-    /play\.gumlet\.io\/embed\/([\w-]+)/.exec(embed)?.[1] ||
-    /vimeo\.com\/(?:video\/)?(\d+)/.exec(embed)?.[1]
-  return id ? `Video ${id}` : 'Video'
+// Every image in a column, as its asset id, in reading order.
+const imageRefs = (blocks) =>
+  Array.isArray(blocks)
+    ? blocks.filter((b) => b?._type === 'image' && b.asset?._ref).map((b) => b.asset._ref)
+    : []
+
+// A video column: which provider and id, out of whatever was pasted.
+const videoRef = (embed) => {
+  if (!embed) return null
+  const gumlet = /play\.gumlet\.io\/embed\/([\w-]+)/.exec(embed)?.[1]
+  if (gumlet) return { gumlet }
+  const vimeo = /vimeo\.com\/(?:video\/)?(\d+)/.exec(embed)?.[1]
+  if (vimeo) return { vimeo }
+  return { other: true }
 }
 
 export const columnsContentField = {
   name: 'columnsContent',
-  title: 'Columns Content',
-  description: 'Add multi-column content sections.',
+  title: 'Modular Content',
+  description: 'Add sections of one, two or three columns.',
   type: 'array',
   of: [
     {
@@ -220,12 +222,21 @@ export const columnsContentField = {
         },
         prepare({ columns, intro, ...f }) {
           const n = Number(columns || '2')
-          const parts = [1, 2, 3]
-            .slice(0, n)
-            .map((i) => (f[`t${i}`] === 'video' ? videoGist(f[`v${i}`]) : bodyGist(f[`b${i}`])))
-          // intro and parts ride along to the component, which composes the
-          // same title once the file names are in.
-          return { ...groupTitle(intro, parts), intro, parts }
+          const used = [1, 2, 3].slice(0, n)
+          const isVideo = (i) => f[`t${i}`] === 'video'
+          const text = used
+            .filter((i) => !isVideo(i))
+            .map((i) => firstWords(f[`b${i}`]))
+            .find(Boolean)
+          const images = used.filter((i) => !isVideo(i)).flatMap((i) => imageRefs(f[`b${i}`]))
+          const videos = used
+            .filter(isVideo)
+            .map((i) => videoRef(f[`v${i}`]))
+            .filter(Boolean)
+          // title is for anywhere the default preview is drawn instead of
+          // the component (search, a reference picker); the rest rides
+          // along to ColumnGroupPreview.
+          return { title: groupTitle(intro, text, n), columns: n, intro, text, images, videos }
         },
       },
       components: { preview: ColumnGroupPreview },
